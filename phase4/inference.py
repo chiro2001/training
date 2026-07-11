@@ -4,12 +4,24 @@ Phase 4.6: SmolLM2-135M 推理 + TileLang 验证
 用 HF 生成文本, 同时用 TileLang 逐层验证等价性。
 """
 
-import torch, torch.nn.functional as F, os, json
+import os
+os.environ["HF_HUB_DISABLE_PROGRESS_BARS"] = "1"
+os.environ["HF_HUB_DISABLE_IMPLICIT_TOKEN"] = "1"
+os.environ["TOKENIZERS_PARALLELISM"] = "false"
+
+import torch, torch.nn.functional as F, json
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from transformers.utils import logging as hf_logging
 hf_logging.set_verbosity_error()
+import warnings
+warnings.filterwarnings("ignore")
+import logging
+logging.getLogger("huggingface_hub").setLevel(logging.ERROR)
+logging.getLogger("transformers").setLevel(logging.ERROR)
 from kernel_rmsnorm_rope import precompute_rope_freqs, apply_rotary_emb
 from kernel_gemm import TileLangGemm
+import tilelang
+tilelang.set_log_level("ERROR")
 
 with open(os.path.join(os.path.dirname(__file__), "config.json")) as f:
     CFG = json.load(f)
