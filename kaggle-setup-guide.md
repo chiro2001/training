@@ -129,6 +129,18 @@ rsync -avz Kaggle:/kaggle/working/文件 ./
 
 ---
 
+## 停止 Session
+
+Kaggle CLI **不支持停止**，只能删除 kernel 来释放 GPU：
+
+```bash
+yes | kaggle kernels delete chiro2001/training
+```
+
+这会把 notebook 全部版本删掉。下次 `kaggle kernels push` 会自动重建。
+
+---
+
 ## 故障排查
 
 | 问题 | 解决 |
