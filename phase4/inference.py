@@ -4,8 +4,10 @@ Phase 4.6: SmolLM2-135M 推理 + TileLang 验证
 用 HF 生成文本, 同时用 TileLang 逐层验证等价性。
 """
 
-import torch, torch.nn.functional as F, time, os, json
+import torch, torch.nn.functional as F, os, json
 from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers.utils import logging as hf_logging
+hf_logging.set_verbosity_error()
 from kernel_rmsnorm_rope import precompute_rope_freqs, apply_rotary_emb
 from kernel_gemm import TileLangGemm
 
@@ -14,8 +16,9 @@ with open(os.path.join(os.path.dirname(__file__), "config.json")) as f:
 H=576; I=1536; NH=9; NK=3; HD=64; KV=192; NL=30
 
 model = AutoModelForCausalLM.from_pretrained(
-    "HuggingFaceTB/SmolLM2-135M", torch_dtype=torch.float16, device_map="cpu")
-model = model.cuda().half().eval()  # Move to GPU once at startup
+    "HuggingFaceTB/SmolLM2-135M", torch_dtype=torch.float16, device_map="cpu",
+    low_cpu_mem_usage=True)
+model = model.cuda().half().eval()
 tokenizer = AutoTokenizer.from_pretrained("HuggingFaceTB/SmolLM2-135M")
 
 print("Compiling TileLang GEMM kernels...")
