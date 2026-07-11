@@ -28,11 +28,21 @@
 | 2.2 | 多精度 | FP16/INT8, 一键换类型 |
 | 2.3 | 自动调优 | `T.autotune` 搜索最优 tile size |
 
+## T4 兼容性说明
+
+TileLang 0.1.12 pip wheel 的 FP16 路径在 T4 (SM 7.5) 上可用，但以下场景不可用：
+- **FP32 kernel** — 生成的 SM80 MMA 指令 `SM80_16x8x8_F32TF32F32F32_TN` 在 SM 7.5 上 crash
+- **多次编译** — 第二次编译可能用到前次缓存的 SM80 代码
+- **工作模式**：每个脚本只编译一个 FP16 kernel，清缓存独立运行
+
+Phase 4 将严格遵循「单脚本单 kernel」模式做 LLM 推理。
+
 ## 在 Kaggle 上运行
 
 ```bash
 rsync -avz phase2/ Kaggle:/kaggle/working/phase2/
 ssh Kaggle
 cd /kaggle/working/phase2
+# 只跑 FP16 单 kernel
 python exercise_01_tilelang_basics.py
 ```

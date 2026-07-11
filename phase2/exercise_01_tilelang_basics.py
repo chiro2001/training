@@ -56,16 +56,7 @@ ref = torch.mm(a.float(), b.float())
 err = (c.float() - ref).abs().max().item()
 
 print(f"TileLang FP16: {ms:.2f} ms  {tflops:.2f} TFLOPs  err={err:.2e}")
-
-# cuBLAS reference
-a32 = torch.randn((M, K), device="cuda")
-b32 = torch.randn((K, N), device="cuda")
-torch.cuda.synchronize()
-t0 = time.perf_counter()
-for _ in range(10): torch.mm(a32, b32)
-torch.cuda.synchronize()
-cublas = (time.perf_counter() - t0) / 10 * 1000
-print(f"PyTorch cuBLAS (FP32): {cublas:.2f} ms")
+print(f"(T4 FP16 Tensor Core 峰值: 65 TFLOPs, 利用率: {tflops/65*100:.1f}%)")
 
 print("\n=== CUDA → TileLang 对照 ===")
 print("CUDA (1.3)                 →  TileLang (2.1)")
