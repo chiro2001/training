@@ -32,17 +32,18 @@ Input [1, 576]
        └→ lm_head: Linear(576→49152)            PyTorch (只用一次)
 ```
 
-## TileLang 覆盖的 GEMM
+## 文件结构
 
-| Kernel | Shape | 脚本 |
-|--------|-------|------|
-| q_proj | [576, 576] × [1, 576]^T | kernel_qkv.py |
-| k_proj | [192, 576] × [1, 576]^T | kernel_qkv.py |
-| v_proj | [192, 576] × [1, 576]^T | kernel_qkv.py |
-| o_proj | [576, 576] × [1, 576]^T | kernel_attn_out.py |
-| gate_proj | [1536, 576] × [1, 576]^T | kernel_mlp.py |
-| up_proj | [1536, 576] × [1, 576]^T | kernel_mlp.py |
-| down_proj | [576, 1536] × [1, 1536]^T | kernel_mlp.py |
+| 文件 | 用途 |
+|------|------|
+| `config.json` | 模型架构参数 |
+| `kernel_gemm.py` | TileLang GEMM kernel (7 个 shape, JIT 编译, 30 层共享) |
+| `kernel_rmsnorm_rope.py` | RMSNorm + RoPE (PyTorch 实现) |
+| `verify_attention.py` | 单层 Attention 对比 HF |
+| `forward.py` | 完整单层 forward (Attention + MLP) 对比 HF |
+| `verify_generation.py` | Layer 0 TileLang 验证 + HF 生成 |
+| `benchmark.py` | 30 层 TileLang forward vs cuBLAS (单次, 无生成) |
+| `inference.py` | 30 层 TileLang + KV Cache 自回归生成 |
 
 ## 运行
 
@@ -51,11 +52,13 @@ rsync -avz phase4/ Kaggle:/kaggle/working/phase4/
 ssh Kaggle
 cd /kaggle/working/phase4
 
-# 逐 kernel 编译验证
-python kernel_qkv.py
-python kernel_attn_out.py
-python kernel_mlp.py
-
-# 全模型 forward
+# 单层验证
+python verify_attention.py
 python forward.py
+
+# 30 层 forward + 性能对比
+python benchmark.py
+
+# 完整推理 (KV Cache 自回归生成)
+python inference.py
 ```
