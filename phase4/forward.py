@@ -144,9 +144,9 @@ if __name__ == "__main__":
     pos = torch.tensor([[0]], device="cuda")
     
     # Precompute RoPE cos/sin for HF model (needs full head_dim, not head_dim/2)
-    cos_hf, sin_hf = precompute_rope_freqs(HD)
-    cos_hf = cos_hf[:1].cuda().half().repeat_interleave(2, dim=-1).unsqueeze(1)
-    sin_hf = sin_hf[:1].cuda().half().repeat_interleave(2, dim=-1).unsqueeze(1)
+    cos_raw, sin_raw = precompute_rope_freqs(HD)
+    cos_hf = torch.cat([cos_raw[:1], cos_raw[:1]], dim=-1).cuda().half().unsqueeze(1)
+    sin_hf = torch.cat([sin_raw[:1], sin_raw[:1]], dim=-1).cuda().half().unsqueeze(1)
     pos_emb = (cos_hf, sin_hf)
     
     # Forward

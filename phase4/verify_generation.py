@@ -43,8 +43,8 @@ ker = {
 
 cos, sin = precompute_rope_freqs(HD)
 cos = cos.cuda().half(); sin = sin.cuda().half()
-cos_hf = cos[:1].repeat_interleave(2,dim=-1).unsqueeze(1)
-sin_hf = sin[:1].repeat_interleave(2,dim=-1).unsqueeze(1)
+    cos_hf = torch.cat([cos[:1], cos[:1]], dim=-1).unsqueeze(1)
+    sin_hf = torch.cat([sin[:1], sin[:1]], dim=-1).unsqueeze(1)
 pos0 = torch.tensor([[0]], device="cuda")
 
 def rms(x, w):

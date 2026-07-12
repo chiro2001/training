@@ -47,25 +47,29 @@ def precompute_rope_freqs(head_dim, max_seq_len=2048, theta=100000.0):
 
 
 def apply_rotary_emb(x, cos, sin, position_ids):
-    """给 Q 或 K 施加旋转位置编码。
+    """给 Q 或 K 施加旋转位置编码 (HuggingFace Llama convention).
     
-    x: [batch, num_heads, seq_len, head_dim] 或 [batch, 1, seq_len, head_dim]
+    x: [batch, num_heads, seq_len, head_dim]
+    cos/sin: [max_seq_len, head_dim/2]
+    
+    HF rotate_half: 前半和后半配对旋转
+      pair (x[i], x[d/2+i]) → (x[i]*cos[i] - x[d/2+i]*sin[i],
+                                x[d/2+i]*cos[i] + x[i]*sin[i])
     """
     cos = cos[position_ids].unsqueeze(1)    # [batch, 1, seq_len, head_dim/2]
     sin = sin[position_ids].unsqueeze(1)
 
-    x_rot = x.float()
-    x1, x2 = x_rot[..., ::2], x_rot[..., 1::2]  # 偶/奇位置分割
-    
-    # 旋转: [x1, x2] → [x1*cos - x2*sin, x1*sin + x2*cos]
-    cos_expand = cos.repeat_interleave(2, dim=-1)
-    sin_expand = sin.repeat_interleave(2, dim=-1)
-    
-    x_rot = torch.empty_like(x_rot)
-    x_rot[..., ::2] = x1 * cos - x2 * sin
-    x_rot[..., 1::2] = x1 * sin + x2 * cos
-    
-    return x_rot.to(x.dtype)
+    # 展开到完整 head_dim: [c0, c1, ..., c31, c0, c1, ..., c31]
+    cos_full = torch.cat([cos, cos], dim=-1)  # [batch, 1, seq_len, head_dim]
+    sin_full = torch.cat([sin, sin], dim=-1)
+
+    # rotate_half: [x1, x2] → [-x2, x1]
+    x_float = x.float()
+    x1 = x_float[..., :x.shape[-1]//2]
+    x2 = x_float[..., x.shape[-1]//2:]
+    x_rot = torch.cat([-x2, x1], dim=-1)
+
+    return (x_float * cos_full + x_rot * sin_full).to(x.dtype)
 
 
 # 验证
